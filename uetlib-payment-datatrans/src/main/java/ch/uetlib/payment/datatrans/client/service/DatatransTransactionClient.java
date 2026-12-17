@@ -1,5 +1,7 @@
 package ch.uetlib.payment.datatrans.client.service;
 
+import static java.util.Objects.requireNonNull;
+
 import ch.uetlib.payment.datatrans.client.model.transactions.DatatransInitializeTransaction;
 import ch.uetlib.payment.datatrans.client.model.transactions.DatatransInitializeTransactionResponse;
 import ch.uetlib.payment.datatrans.client.model.transactions.DatatransTransactionStatusResponse;
@@ -7,8 +9,6 @@ import ch.uetlib.payment.datatrans.client.service.feign.DatatransTransactionsFei
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
-
-import java.util.Objects;
 
 @Service
 public class DatatransTransactionClient {
@@ -32,36 +32,34 @@ public class DatatransTransactionClient {
                 transactionsFeignClient.initializeTransaction(
                         initializeTransaction, idempotencyKey);
 
-        final var builder = Objects.requireNonNull(feignResponse.getBody()).toBuilder();
-
-        // The Location header is absent in the mobile-token flow, so only set the redirect url
-        // when the header is present.
-        final var location = feignResponse.getHeaders().getLocation();
-        if (location != null) {
-            builder.redirectUrl(location.toString());
-        }
-
-        final var response = builder.build();
+        final var response = requireNonNull(feignResponse.getBody());
+        final var transactionId = response.transactionId();
 
         final var option = initializeTransaction.option();
         final var returnMobileToken =
                 option != null && Boolean.TRUE.equals(option.returnMobileToken());
-        if (returnMobileToken && response.mobileToken() == null) {
+        if (returnMobileToken) {
+            if (response.mobileToken() == null) {
+                throw new IllegalStateException(
+                        "Datatrans response for transaction "
+                                + transactionId
+                                + " is missing the mobileToken, although the transaction was"
+                                + " initialized with option.returnMobileToken=true.");
+            }
+
+            return response;
+        }
+
+        final var location = feignResponse.getHeaders().getLocation();
+        if (location == null) {
             throw new IllegalStateException(
                     "Datatrans response for transaction "
-                            + response.transactionId()
+                            + transactionId
                             + " is missing the mobileToken, although the transaction was"
                             + " initialized with option.returnMobileToken=true.");
         }
-        if (!returnMobileToken && response.redirectUrl() == null) {
-            throw new IllegalStateException(
-                    "Datatrans response for transaction "
-                            + response.transactionId()
-                            + " is missing the redirectUrl, although the transaction was"
-                            + " initialized without option.returnMobileToken=true.");
-        }
 
-        return response;
+        return response.toBuilder().redirectUrl(location.toString()).build();
     }
 
     public DatatransTransactionStatusResponse getTransactionStatus(final String transactionId) {
