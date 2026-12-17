@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.2.0
+
+Datatrans client additions for the mobile-SDK payment flow:
+
+- Add `DatatransInitializeTransactionOption` with `returnMobileToken` and `createAlias`, and a new
+  `option` field on `DatatransInitializeTransaction`, including its builder and `toBuilder`.
+- `DatatransInitializeTransactionResponse`: add `mobileToken` and make `redirectUrl` nullable,
+  since the mobile-token flow does not return a `Location` header. Exactly one of `redirectUrl`
+  and `mobileToken` is non-null, enforced by `@ExactlyOneNotNull`.
+- `DatatransTransactionClient.initializeTransaction` only sets `redirectUrl` from the `Location`
+  header when it is present, and a new overload accepts an `Idempotency-Key`, which
+  `DatatransTransactionsFeignClient` forwards as an optional request header. The response is
+  validated: a request with `option.returnMobileToken=true` must yield a `mobileToken`, otherwise
+  a `redirectUrl`.
+
 ## 3.1.0
 
 - `uetlib-parent` updated to

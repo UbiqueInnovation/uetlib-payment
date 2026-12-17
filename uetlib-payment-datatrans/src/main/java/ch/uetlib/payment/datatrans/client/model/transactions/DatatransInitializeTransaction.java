@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -27,9 +28,10 @@ public record DatatransInitializeTransaction(
         @Nullable List<DatatransPaymentMethod> paymentMethods,
         @Nullable Boolean autoSettle,
         @Nullable String language,
-        @Nullable DatatransInitializeTransactionTheme theme,
-        @Nullable DatatransInitializeTransactionRedirect redirect,
-        @Nullable DatatransInitializeTransactionWebhook webhook) {
+        @Nullable @Valid DatatransInitializeTransactionTheme theme,
+        @Nullable @Valid DatatransInitializeTransactionRedirect redirect,
+        @Nullable @Valid DatatransInitializeTransactionWebhook webhook,
+        @Nullable @Valid DatatransInitializeTransactionOption option) {
 
     public static DatatransInitializeTransactionBuilder builder() {
         return new DatatransInitializeTransactionBuilder();
@@ -49,6 +51,7 @@ public record DatatransInitializeTransaction(
         private @Nullable DatatransInitializeTransactionTheme theme;
         private @Nullable DatatransInitializeTransactionRedirect redirect;
         private @Nullable DatatransInitializeTransactionWebhook webhook;
+        private @Nullable DatatransInitializeTransactionOption option;
 
         private DatatransInitializeTransactionBuilder() {}
 
@@ -62,6 +65,7 @@ public record DatatransInitializeTransaction(
             this.theme = other.theme();
             this.redirect = other.redirect();
             this.webhook = other.webhook();
+            this.option = other.option();
         }
 
         public DatatransInitializeTransactionBuilder currency(final DatatransCurrency currency) {
@@ -113,6 +117,12 @@ public record DatatransInitializeTransaction(
             return this;
         }
 
+        public DatatransInitializeTransactionBuilder option(
+                final DatatransInitializeTransactionOption option) {
+            this.option = option;
+            return this;
+        }
+
         public DatatransInitializeTransaction build() {
             requireNonNull(currency, "currency must not be null");
             requireNonNull(refno, "refno must not be null");
@@ -126,7 +136,8 @@ public record DatatransInitializeTransaction(
                     language,
                     theme,
                     redirect,
-                    webhook);
+                    webhook,
+                    option);
         }
     }
 }

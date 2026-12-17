@@ -1,6 +1,7 @@
 package ch.uetlib.payment.datatrans.client.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 import ch.uetlib.payment.datatrans.client.model.transactions.*;
@@ -44,7 +45,7 @@ class DatatransTransactionClientTest {
 
         final var feignResponse = ResponseEntity.ok().headers(headers).body(mockBody);
 
-        when(feignClient.initializeTransaction(request)).thenReturn(feignResponse);
+        when(feignClient.initializeTransaction(request, null)).thenReturn(feignResponse);
 
         final var result = client.initializeTransaction(request);
 
@@ -53,7 +54,142 @@ class DatatransTransactionClientTest {
         assertThat(result.redirectUrl())
                 .isEqualTo("https://pay.sandbox.datatrans.com/v1/start/240313170447077783");
 
-        verify(feignClient).initializeTransaction(request);
+        verify(feignClient).initializeTransaction(request, null);
+    }
+
+    @Test
+    void initializeTransaction_mobileTokenFlowWithoutLocationHeader() {
+        final var request =
+                DatatransInitializeTransaction.builder()
+                        .currency(DatatransCurrency.CHF)
+                        .refno("REF-123")
+                        .amount(1000L)
+                        .option(
+                                DatatransInitializeTransactionOption.builder()
+                                        .returnMobileToken(true)
+                                        .build())
+                        .build();
+
+        final var mockBody =
+                DatatransInitializeTransactionResponse.builder()
+                        .transactionId("240313170447077783")
+                        .mobileToken("mobile-token")
+                        .build();
+
+        final var feignResponse = ResponseEntity.ok().body(mockBody);
+
+        when(feignClient.initializeTransaction(request, null)).thenReturn(feignResponse);
+
+        final var result = client.initializeTransaction(request);
+
+        assertThat(result.transactionId()).isEqualTo("240313170447077783");
+        assertThat(result.mobileToken()).isEqualTo("mobile-token");
+        assertThat(result.redirectUrl()).isNull();
+    }
+
+    @Test
+    void initializeTransaction_mobileTokenFlowButNoMobileToken_throws() {
+        final var request =
+                DatatransInitializeTransaction.builder()
+                        .currency(DatatransCurrency.CHF)
+                        .refno("REF-123")
+                        .amount(1000L)
+                        .option(
+                                DatatransInitializeTransactionOption.builder()
+                                        .returnMobileToken(true)
+                                        .build())
+                        .build();
+
+        final var mockBody =
+                DatatransInitializeTransactionResponse.builder()
+                        .transactionId("240313170447077783")
+                        .build();
+
+        when(feignClient.initializeTransaction(request, null))
+                .thenReturn(ResponseEntity.ok().body(mockBody));
+
+        assertThatThrownBy(() -> client.initializeTransaction(request))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("missing the mobileToken");
+    }
+
+    @Test
+    void initializeTransaction_redirectFlowButNoRedirectUrl_throws() {
+        final var request =
+                DatatransInitializeTransaction.builder()
+                        .currency(DatatransCurrency.CHF)
+                        .refno("REF-123")
+                        .amount(1000L)
+                        .build();
+
+        final var mockBody =
+                DatatransInitializeTransactionResponse.builder()
+                        .transactionId("240313170447077783")
+                        .build();
+
+        when(feignClient.initializeTransaction(request, null))
+                .thenReturn(ResponseEntity.ok().body(mockBody));
+
+        assertThatThrownBy(() -> client.initializeTransaction(request))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("missing the redirectUrl");
+    }
+
+    @Test
+    void initializeTransaction_withIdempotencyKey_passesHeaderToFeignClient() {
+        final var request =
+                DatatransInitializeTransaction.builder()
+                        .currency(DatatransCurrency.CHF)
+                        .refno("REF-123")
+                        .amount(1000L)
+                        .build();
+
+        final var mockBody =
+                DatatransInitializeTransactionResponse.builder()
+                        .transactionId("240313170447077783")
+                        .mobileToken("mobile-token")
+                        .build();
+
+        final var headers = new HttpHeaders();
+        headers.setLocation(
+                URI.create("https://pay.sandbox.datatrans.com/v1/start/240313170447077783"));
+
+        final var feignResponse = ResponseEntity.ok().headers(headers).body(mockBody);
+
+        when(feignClient.initializeTransaction(request, "conversation-1"))
+                .thenReturn(feignResponse);
+
+        final var result = client.initializeTransaction(request, "conversation-1");
+
+        assertThat(result.transactionId()).isEqualTo("240313170447077783");
+        assertThat(result.redirectUrl())
+                .isEqualTo("https://pay.sandbox.datatrans.com/v1/start/240313170447077783");
+
+        verify(feignClient).initializeTransaction(request, "conversation-1");
+    }
+
+    @Test
+    void initializeTransaction_withoutIdempotencyKey_omitsHeader() {
+        final var request =
+                DatatransInitializeTransaction.builder()
+                        .currency(DatatransCurrency.CHF)
+                        .refno("REF-123")
+                        .amount(1000L)
+                        .build();
+
+        final var mockBody =
+                DatatransInitializeTransactionResponse.builder()
+                        .transactionId("240313170447077783")
+                        .redirectUrl("placeholder")
+                        .build();
+
+        final var feignResponse = ResponseEntity.ok().body(mockBody);
+
+        when(feignClient.initializeTransaction(request, null)).thenReturn(feignResponse);
+
+        client.initializeTransaction(request, null);
+
+        verify(feignClient).initializeTransaction(request, null);
     }
 
     @Test

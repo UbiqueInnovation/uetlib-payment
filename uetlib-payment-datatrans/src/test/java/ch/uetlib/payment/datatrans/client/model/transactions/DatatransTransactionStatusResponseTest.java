@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.ZonedDateTime;
+
 class DatatransTransactionStatusResponseTest {
 
     private final ObjectMapper objectMapper = JsonMapper.shared();
@@ -89,5 +91,90 @@ class DatatransTransactionStatusResponseTest {
         assertThat(response.detail().authorize()).isNotNull();
         assertThat(response.detail().authorize().amount()).isEqualTo(5000L);
         assertThat(response.detail().authorize().acquirerAuthorizationCode()).isEqualTo("AUTH-99");
+    }
+
+    @Test
+    void deserialize_transactionStatusResponseWithHistory() {
+        final var json =
+                """
+                {
+                  "transactionId": "240313170447077785",
+                  "merchantId": "1100007283",
+                  "type": "payment",
+                  "status": "settled",
+                  "currency": "CHF",
+                  "refno": "order-456",
+                  "paymentMethod": "VIS",
+                  "detail": {
+                    "settle": {
+                      "amount": 4200
+                    }
+                  },
+                  "history": [
+                    {
+                      "action": "initialized",
+                      "amount": 4200,
+                      "autoSettle": true,
+                      "source": "merchantApi",
+                      "date": "2025-11-14T14:51:53.931+01:00",
+                      "success": true,
+                      "ip": "127.0.0.1"
+                    },
+                    {
+                      "action": "settled",
+                      "amount": 4200,
+                      "autoSettle": true,
+                      "source": "merchantApi",
+                      "date": "2025-11-14T14:53:01.123+01:00",
+                      "success": true,
+                      "ip": null
+                    }
+                  ]
+                }
+                """;
+
+        final var response = objectMapper.readValue(json, DatatransTransactionStatusResponse.class);
+
+        assertThat(response.history()).hasSize(2);
+
+        final var initialized = response.history().getFirst();
+        assertThat(initialized.action()).isEqualTo("initialized");
+        assertThat(initialized.amount()).isEqualTo(4200L);
+        assertThat(initialized.autoSettle()).isTrue();
+        assertThat(initialized.source()).isEqualTo("merchantApi");
+        assertThat(initialized.date())
+                .isEqualTo(ZonedDateTime.parse("2025-11-14T14:51:53.931+01:00"));
+        assertThat(initialized.success()).isTrue();
+        assertThat(initialized.ip()).isEqualTo("127.0.0.1");
+
+        final var settled = response.history().getLast();
+        assertThat(settled.action()).isEqualTo("settled");
+        assertThat(settled.date()).isEqualTo(ZonedDateTime.parse("2025-11-14T14:53:01.123+01:00"));
+        assertThat(settled.ip()).isNull();
+    }
+
+    @Test
+    void deserialize_transactionStatusResponseWithoutHistory() {
+        final var json =
+                """
+                {
+                  "transactionId": "240313170447077786",
+                  "merchantId": "1100007283",
+                  "type": "payment",
+                  "status": "settled",
+                  "currency": "CHF",
+                  "refno": "order-457",
+                  "paymentMethod": "VIS",
+                  "detail": {
+                    "settle": {
+                      "amount": 1000
+                    }
+                  }
+                }
+                """;
+
+        final var response = objectMapper.readValue(json, DatatransTransactionStatusResponse.class);
+
+        assertThat(response.history()).isNull();
     }
 }

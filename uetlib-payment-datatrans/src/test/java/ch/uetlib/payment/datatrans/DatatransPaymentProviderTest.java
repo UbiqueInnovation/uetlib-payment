@@ -74,7 +74,8 @@ class DatatransPaymentProviderTest {
     void initiate_buildsDatatransTransactionAndReturnsNeutralResult() {
         when(datatransTransactionClient.initializeTransaction(any()))
                 .thenReturn(
-                        new DatatransInitializeTransactionResponse("trx-1", "https://redirect"));
+                        new DatatransInitializeTransactionResponse(
+                                "trx-1", "https://redirect", null));
 
         final var result =
                 provider.initiate(
@@ -118,6 +119,7 @@ class DatatransPaymentProviderTest {
                                 DatatransPaymentMethod.VIS,
                                 new DatatransTransactionStatusDetail(
                                         null, null, null, null, null, null),
+                                null,
                                 null));
 
         final var result = provider.getStatus("trx-1");
@@ -144,6 +146,7 @@ class DatatransPaymentProviderTest {
                                 DatatransPaymentMethod.PAY,
                                 new DatatransTransactionStatusDetail(
                                         null, null, null, null, null, null),
+                                null,
                                 null));
 
         final var result = provider.getStatus("trx-1");
@@ -168,6 +171,7 @@ class DatatransPaymentProviderTest {
                                         DatatransPaymentMethod.VIS,
                                         new DatatransTransactionStatusDetail(
                                                 null, null, null, null, null, null),
+                                        null,
                                         null))
                         .toString();
         final var result = provider.processWebhook(payload, Map.of());
@@ -194,6 +198,7 @@ class DatatransPaymentProviderTest {
                                         DatatransPaymentMethod.VIS,
                                         new DatatransTransactionStatusDetail(
                                                 null, null, null, null, null, null),
+                                        null,
                                         null))
                         .toString();
         final var result = provider.processWebhook(payload, Map.of());
