@@ -15,10 +15,6 @@
     <description>Payment abstractions and provider integrations.</description>
     <url>https://github.com/UbiqueInnovation/uetlib-payment</url>
 
-    <properties>
-        <artifact-package-name>ch.uetlib.payment.postfinance</artifact-package-name>
-    </properties>
-
     <dependencies>
         <dependency>
             <groupId>ch.uetlib</groupId>

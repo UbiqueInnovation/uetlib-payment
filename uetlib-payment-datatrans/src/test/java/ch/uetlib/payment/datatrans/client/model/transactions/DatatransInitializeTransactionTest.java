@@ -62,7 +62,92 @@ class DatatransInitializeTransactionTest {
     }
 
     @Test
-    void jackson_serializationAndDeserialization() throws Exception {
+    void builder_supportsOption() {
+        final var request =
+                DatatransInitializeTransaction.builder()
+                        .currency(DatatransCurrency.CHF)
+                        .refno("REF-12345")
+                        .amount(1000L)
+                        .option(
+                                DatatransInitializeTransactionOption.builder()
+                                        .returnMobileToken(true)
+                                        .build())
+                        .build();
+
+        assertThat(request.option()).isNotNull();
+        assertThat(request.option().returnMobileToken()).isTrue();
+        assertThat(request.option().createAlias()).isNull();
+    }
+
+    @Test
+    void toBuilder_copiesOption() {
+        final var option =
+                DatatransInitializeTransactionOption.builder()
+                        .returnMobileToken(true)
+                        .createAlias(false)
+                        .build();
+        final var request =
+                DatatransInitializeTransaction.builder()
+                        .currency(DatatransCurrency.CHF)
+                        .refno("REF-12345")
+                        .option(option)
+                        .build();
+
+        final var copy = request.toBuilder().build();
+
+        assertThat(copy.option()).isSameAs(option);
+    }
+
+    @Test
+    void jackson_serializesOption() {
+        final var request =
+                DatatransInitializeTransaction.builder()
+                        .currency(DatatransCurrency.CHF)
+                        .refno("REF-999")
+                        .amount(2500L)
+                        .option(
+                                DatatransInitializeTransactionOption.builder()
+                                        .returnMobileToken(true)
+                                        .build())
+                        .build();
+
+        final var json = objectMapper.writeValueAsString(request);
+        assertThat(json).contains("\"option\":{\"returnMobileToken\":true}");
+    }
+
+    @Test
+    void jackson_omitsOptionWhenNull() {
+        final var request =
+                DatatransInitializeTransaction.builder()
+                        .currency(DatatransCurrency.CHF)
+                        .refno("REF-999")
+                        .amount(2500L)
+                        .build();
+
+        final var json = objectMapper.writeValueAsString(request);
+        assertThat(json).doesNotContain("\"option\"");
+    }
+
+    @Test
+    void jackson_deserializesMobileTokenWithoutRedirectUrl() {
+        final var json =
+                """
+                {
+                  "transactionId": "240313170447077783",
+                  "mobileToken": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9"
+                }
+                """;
+
+        final var response =
+                objectMapper.readValue(json, DatatransInitializeTransactionResponse.class);
+
+        assertThat(response.transactionId()).isEqualTo("240313170447077783");
+        assertThat(response.mobileToken()).isEqualTo("eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9");
+        assertThat(response.redirectUrl()).isNull();
+    }
+
+    @Test
+    void jackson_serializationAndDeserialization() {
         final var request =
                 DatatransInitializeTransaction.builder()
                         .currency(DatatransCurrency.CHF)
