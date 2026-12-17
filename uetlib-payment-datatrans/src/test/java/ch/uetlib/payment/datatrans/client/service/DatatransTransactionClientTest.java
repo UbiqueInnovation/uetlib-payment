@@ -180,10 +180,13 @@ class DatatransTransactionClientTest {
         final var mockBody =
                 DatatransInitializeTransactionResponse.builder()
                         .transactionId("240313170447077783")
-                        .redirectUrl("placeholder")
                         .build();
 
-        final var feignResponse = ResponseEntity.ok().body(mockBody);
+        final var headers = new HttpHeaders();
+        headers.setLocation(
+                URI.create("https://pay.sandbox.datatrans.com/v1/start/240313170447077783"));
+
+        final var feignResponse = ResponseEntity.ok().headers(headers).body(mockBody);
 
         when(feignClient.initializeTransaction(request, null)).thenReturn(feignResponse);
 

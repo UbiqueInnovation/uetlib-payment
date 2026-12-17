@@ -55,8 +55,8 @@ public class DatatransTransactionClient {
             throw new IllegalStateException(
                     "Datatrans response for transaction "
                             + transactionId
-                            + " is missing the mobileToken, although the transaction was"
-                            + " initialized with option.returnMobileToken=true.");
+                            + " is missing the redirectUrl, although the transaction was"
+                            + " initialized without option.returnMobileToken=true.");
         }
 
         return response.toBuilder().redirectUrl(location.toString()).build();
